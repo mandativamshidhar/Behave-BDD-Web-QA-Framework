@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.Python
+venv/
+.venv/
+env/
+.env
+reports/allure-results/
+reports/allure-report/
+reports/screenshots/
+.idea/
+.vscode/
+*.swp
+.DS_Store

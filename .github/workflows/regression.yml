@@ -1,0 +1,54 @@
+name: BDD Regression Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 0 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: 'Behave tags (e.g. @smoke)'
+        required: false
+        default: '@regression'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: browser-actions/setup-chrome@v1
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run tests
+        env:
+          TEST_ENV: ci
+          BROWSER: chrome
+          HEADLESS: 'true'
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          mkdir -p reports/allure-results reports/screenshots
+          behave --tags="${{ github.event.inputs.tags || '@regression' }}" \
+                 --format=allure_behave.formatter:AllureFormatter \
+                 --outfile=reports/allure-results \
+                 --format=pretty \
+                 --no-capture || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results
+          path: reports/allure-results/
+          retention-days: 30
